@@ -1,0 +1,33 @@
+name: Validate offline use fix
+on:
+  push:
+    branches: [ci/validate-offline-use]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    env:
+      YARN_ENABLE_GLOBAL_CACHE: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 1bfa3ab4d8d0e3593474a855b95d6462e636bc32
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ matrix.node }}
+        env:
+          SKIP_YARN_COREPACK_CHECK: 1
+      - run: corepack yarn install --immutable
+      - run: corepack yarn build
+      - run: corepack yarn test run --retry 0
+        env:
+          NOCK_ENV: replay
+      - run: corepack yarn typecheck
+      - run: corepack yarn lint --max-warnings=0
